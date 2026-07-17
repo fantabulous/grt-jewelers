@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GRT Jewellers - AI Chain of Action Simulation</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #fcfbf7;
+            color: #2b2523;
+            margin: 0;
+            padding: 20px;
+        }
+        h1, p.subtitle { text-align: center; margin: 0; color: #781d26; }
+        p.subtitle { color: #8c7662; margin-bottom: 25px; font-size: 14px; }
+        
+        .container {
+            display: grid;
+            grid-template-columns: 1.25fr 2fr 1.5fr;
+            gap: 20px;
+            max-width: 1750px;
+            margin: 0 auto;
+        }
+        .panel {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(120, 29, 38, 0.06);
+            border-top: 4px solid #781d26;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        .panel.left-panel { border-top-color: #0b5394; }
+        .panel.right-panel { border-top-color: #274e13; }
+        
+        /* ICON BUTTON STYLES */
+        .btn-row {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            margin-bottom: 5px;
+        }
+        button.icon-btn {
+            background-color: #781d26;
+            color: #f4edd4;
+            border: none;
+            width: 45px;
+            height: 45px;
+            font-size: 18px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.2s ease;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.15);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0;
+        }
+        button.icon-btn:hover { background-color: #a62b38; transform: scale(1.05); }
+        button.icon-btn:disabled { background-color: #cccccc; cursor: not-allowed; color: #666; box-shadow: none; transform: none; }
+        
+        button#continue-campaign-btn {
+            background-color: #ff9800;
+            color: #fff;
+            animation: pulse 1.5s infinite;
+        }
+        button#continue-campaign-btn:hover { background-color: #e65100; }
+
+        .agent-card {
+            background: #faf7f2;
+            border: 1px solid #dcd7c9;
+            padding: 15px;
+            border-radius: 6px;
+            transition: all 0.3s;
+        }
+        .agent-card.active {
+            background: #fff6f7;
+            border-color: #a62b38;
+            box-shadow: 0 0 12px rgba(166, 43, 56, 0.25);
+        }
+        .agent-name { font-weight: bold; color: #781d26; font-size: 14px; }
+        .agent-desc { font-size: 12px; color: #4e342e; margin-top: 4px; line-height: 1.4; }
+
+        .display-box {
+            background: #fafafa;
+            color: #333;
+            border: 1px solid #ddd;
+            padding: 12px;
+            border-radius: 6px;
+            height: 195px;
+            overflow-y: auto;
+            font-size: 11px;
+            line-height: 1.4;
+        }
+        
+        .badge { display: inline-block; padding: 2px 6px; font-size: 11px; border-radius: 3px; color: white; font-weight: bold; width: max-content; }
+        .badge.sfdc { background: #00a1e0; }
+        .badge.kb { background: #781d26; }
+
+        /* DYNAMIC CHANNEL SKINS STYLING */
+        .preview-container {
+            width: 100%;
+            min-height: 480px;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            margin-top: 5px;
+        }
+        
+        .waiting-placeholder {
+            color: #666;
+            font-style: italic;
+            font-size: 13px;
+            text-align: center;
+            width: 100%;
+            margin-top: 50px;
+        }
+
+        /* WHATSAPP SMARTPHONE MOCKUP SKIN */
+        .whatsapp-skin {
+            width: 100%;
+            max-width: 340px;
+            background: #e5ddd5;
+            border: 12px solid #333;
+            border-radius: 24px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+        .wa-header {
+            background: #075e54;
+            color: white;
+            padding: 12px;
+            font-weight: bold;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .wa-avatar {
+            width: 30px; height: 30px;
+            background: #fff;
+            color: #075e54;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            font-weight: bold;
+        }
+        .wa-body {
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            flex-grow: 1;
+            background-image: url('https://user-images.githubusercontent.com/15075759/28719144-86dc0f70-73b1-11e7-911d-60d70fcded21.png');
+            background-repeat: repeat;
+            min-height: 380px;
+        }
+        .wa-bubble {
+            background: white;
+            padding: 10px;
+            border-radius: 0px 8px 8px 8px;
+            font-size: 12px;
+            line-height: 1.4;
+            max-width: 85%;
+            box-shadow: 0 1px 1px rgba(0,0,0,0.1);
+            color: #303030;
+            position: relative;
+        }
+        .wa-time {
+            font-size: 9px;
+            color: #999;
+            text-align: right;
+            margin-top: 4px;
+        }
+        .wa-action-link {
+            display: block;
+            margin-top: 8px;
+            color: #039be5;
+            text-decoration: none;
+            font-weight: bold;
+            border-top: 1px solid #f0f0f0;
+            padding-top: 6px;
+        }
+
+        /* EMAIL WEB CLIENT MOCKUP SKIN */
+        .email-skin {
+            width: 100%;
+            background: #ffffff;
+            border: 1px solid #c0c0c0;
+            border-radius: 6px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+        .email-header-bar {
+            background: #f1f3f4;
+            padding: 10px 14px;
+            border-bottom: 1px solid #e0e0e0;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            font-size: 12px;
+        }
+        .email-field {
+            display: flex;
+            gap: 5px;
+            color: #5f6368;
+        }
+        .email-field strong { color: #202124; width: 60px; }
+        .email-subject-line {
+            font-size: 14px;
+            font-weight: bold;
+            color: #202124;
+            padding: 12px 14px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        .email-body-content {
+            padding: 20px 14px;
+            font-size: 13px;
+            line-height: 1.5;
+            color: #3c4043;
+            min-height: 280px;
+        }
+        .email-btn {
+            background: #781d26;
+            color: white !important;
+            padding: 10px 18px;
+            text-decoration: none;
+            display: inline-block;
+            font-weight: bold;
+            border-radius: 4px;
+            margin-top: 15px;
+            font-size: 12px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+        }
+
+        /* TIMELINE DISPLAY STYLES */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+        .modal-content {
+            background: #fffdfa;
+            width: 850px;
+            max-width: 95%;
+            border-radius: 12px;
+            border-top: 8px solid #781d26;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            padding: 25px;
+            animation: fadeIn 0.3s ease;
+            max-height: 85vh;
+            overflow-y: auto;
+        }
+        .modal-header {
+            font-size: 20px;
+            font-weight: bold;
+            color: #781d26;
+            border-bottom: 2px solid #e3decb;
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .timeline {
+            position: relative;
+            padding: 10px 0;
+        }
+        .timeline-step {
+            position: relative;
+            margin-bottom: 0px;
+            padding-left: 40px;
+            opacity: 0.2;
+            transition: opacity 0.4s ease;
+        }
+        .timeline-step.active {
+            opacity: 1;
+        }
+        
+        .timeline-arrow {
+            text-align: center;
+            font-size: 24px;
+            color: #cccccc;
+            margin: 5px 0 5px 35px;
+            opacity: 0.2;
+            transition: all 0.4s ease;
+        }
+        .timeline-arrow.active {
+            color: #781d26;
+            opacity: 1;
+            transform: scale(1.2);
+        }
+
+        .timeline-badge {
+            position: absolute;
+            left: 0; top: 2px;
+            width: 24px; height: 24px;
+            border-radius: 50%;
+            background: #cccccc;
+            color: white;
+            text-align: center;
+            line-height: 24px;
+            font-weight: bold;
+            font-size: 12px;
+        }
+        .timeline-step.active .timeline-badge {
+            background: #781d26;
+        }
+        .timeline-box-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            background: #fdfbf7;
+            border: 1px solid #dcd7c9;
+            border-radius: 6px;
+            padding: 12px;
+        }
+        .timeline-step.active .timeline-box-grid {
+            border-color: #781d26;
+            background: #fffdf9;
+        }
+        .step-title {
+            font-weight: bold;
+            color: #781d26;
+            margin-bottom: 5px;
+            font-size: 14px;
+        }
+        .io-header {
+            font-size: 10px;
+            font-weight: bold;
+            color: #b45f06;
+            text-transform: uppercase;
+            margin-bottom: 4px;
+        }
+        .io-text {
+            font-size: 12px;
+            color: #4e342e;
+            line-height: 1.4;
+        }
+
+        .modal-footer {
+            margin-top: 20px;
+            display: flex;
+            justify-content: flex-end;
+        }
+        .modal-btn {
+            background: #781d26;
+            color: white;
+            padding: 10px 24px;
+            border-radius: 4px;
+            border: none;
+            font-weight: bold;
+            cursor: pointer;
+            width: auto;
+        }
+        .modal-btn.dispatch-style {
+            background: #274e13;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes pulse {
+            0% { transform: scale(1); box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+            50% { transform: scale(1.05); box-shadow: 0 4px 10px rgba(230,81,0,0.4); }
+            100% { transform: scale(1); box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        }
+    </style>
+</head>
+<body>
+
+    <h1>✨ GRT Jewellers ✨</h1>
+    <p class="subtitle">DrohnaHQ Platform: Interactive Agent Handoff Chain Simulation</p>
+
+    <div class="container">
+        
+        <!-- LEFT PANEL (Connected Business Rules Only) -->
+        <div class="panel left-panel">
+            <h2>🗄️ Connected Business Rules</h2>
+            <div>
+                <span class="badge kb">Boutique Offers & Guidelines</span>
+                <div class="display-box">
+                    <strong>[Product Lines]</strong><br>
+                    • Mudra: Traditional Heritage Jewellery<br>
+                    • Oriana: Modern Light-Weight Everyday Gold<br><br>
+                    <strong>[Active Festive Rules]</strong><br>
+                    • Promo 1: Flat 20% off on making charges (VA)<br>
+                    • Promo 2: SMS Scheme Re-engagement ➔ Extra ₹1,000 Off (Code: <code>JUL1000</code>)<br>
+                    • Promo 3: High-Value Scheme Re-engagement ➔ Extra 3.5% Off (Code: <code>JUL3P5</code>)
+                </div>
+            </div>
+            
+            <div>
+                <span class="badge sfdc">Salesforce CRM Trigger</span>
+                <p style="font-size: 12px; margin: 5px 0 0 0;"><strong>Target Audience:</strong> Customers who interacted with specialized SMS campaign links but haven't enrolled yet.</p>
+            </div>
+        </div>
+
+        <!-- CENTER PANEL -->
+        <div class="panel">
+            <h2>🤖 AI Agent Workflow Steps</h2>
+            <div class="btn-row">
+                <button id="trigger-btn" class="icon-btn" title="Start Campaign" onclick="startGRTChainPipeline()">▶</button>
+                <button id="continue-campaign-btn" class="icon-btn" title="Continue Campaign" style="display: none;" onclick="triggerNextQueueItem()">⏭</button>
+            </div>
+            
+            <div class="agent-card" id="agent-orchestrator">
+                <div class="agent-name">🤖 1. Lead Orchestrator Agent</div>
+                <div class="agent-desc">Monitors new customer interaction drops from frontend web hooks.<br>Flags active campaign tracks and passes tokens to downstream blocks.</div>
+            </div>
+            
+            <div class="agent-card" id="agent-insights">
+                <div class="agent-name">🤖 2. Customer Insights Agent</div>
+                <div class="agent-desc">Queries Salesforce CRM histories to match user product preferences.<br>Allocates optimal, approved discount limits from the brand matrix.</div>
+            </div>
+            
+            <div class="agent-card" id="agent-copywriter">
+                <div class="agent-name">🤖 3. Personalization Copywriter</div>
+                <div class="agent-desc">Assembles live text copy blending promotional items and custom codes.<br>Applies highly nuanced, respectful brand language constraints automatically.</div>
+            </div>
+            
+            <div class="agent-card" id="agent-guardrail">
+                <div class="agent-name">🤖 4. Channel & Guardrail Agent</div>
+                <div class="agent-desc">Runs automated margin caps and profanity safety audits on drafts.<br>Formats clear messaging payload tokens out to communication network nodes.</div>
+            </div>
+        </div>
+
+        <!-- RIGHT PANEL (Live Preview Custom Skins Viewport) -->
+        <div class="panel right-panel">
+            <h3>📨 Live Message Preview</h3>
+            <div id="preview-viewport" class="preview-container">
+                <div class="waiting-placeholder">
+                    Waiting for campaign to start... Click the Play icon [ ▶ ] in the center column to begin.
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- CHAIN OF ACTION STEP-BY-STEP DIALOGUE BOX -->
+    <div class="modal-overlay" id="chain-modal">
+        <div class="modal-content">
+            <div class="modal-header" id="modal-chain-title">🔗 Workflow Step-By-Step Approval Workspace</div>
+            
+            <div class="timeline">
+                
+                <!-- STEP 1 -->
+                <div class="timeline-step" id="step-1">
+                    <div class="timeline-badge">1</div>
+                    <div class="step-title">Lead Orchestrator Agent (The Manager)</div>
+                    <div class="timeline-box-grid">
+                        <div><div class="io-header">📥 Input Received</div><div class="io-text" id="t1-in">-</div></div>
+                        <div><div class="io-header">📤 Hand-off Output</div><div class="io-text" id="t1-out">-</div></div>
+                    </div>
+                </div>
+
+                <!-- ARROW 1 -> 2 -->
+                <div class="timeline-arrow" id="arrow-1-2">↓</div>
+
+                <!-- STEP 2 -->
+                <div class="timeline-step" id="step-2">
+                    <div class="timeline-badge">2</div>
+                    <div class="step-title">Customer Insights Agent (The Profiler)</div>
+                    <div class="timeline-box-grid">
+                        <div><div class="io-header">📥 Input Received</div><div class="io-text" id="t2-in">-</div></div>
+                        <div><div class="io-header">📤 Hand-off Output</div><div class="io-text" id="t2-out">-</div></div>
+                    </div>
+                </div>
+
+                <!-- ARROW 2 -> 3 -->
+                <div class="timeline-arrow" id="arrow-2-3">↓</div>
+
+                <!-- STEP 3 -->
+                <div class="timeline-step" id="step-3">
+                    <div class="timeline-badge">3</div>
+                    <div class="step-title">Personalization Copywriter (The Writer)</div>
+                    <div class="timeline-box-grid">
+                        <div><div class="io-header">📥 Input Received</div><div class="io-text" id="t3-in">-</div></div>
+                        <div><div class="io-header">📤 Hand-off Output</div><div class="io-text" id="t3-out">-</div></div>
+                    </div>
+                </div>
+
+                <!-- ARROW 3 -> 4 -->
+                <div class="timeline-arrow" id="arrow-3-4">↓</div>
+
+                <!-- STEP 4 -->
+                <div class="timeline-step" id="step-4">
+                    <div class="timeline-badge">4</div>
+                    <div class="step-title">Channel & Guardrail Agent (The Gatekeeper)</div>
+                    <div class="timeline-box-grid">
+                        <div><div class="io-header">📥 Input Received</div><div class="io-text" id="t4-in">-</div></div>
+                        <div><div class="io-header">📤 Final Output</div><div class="io-text" id="t4-out">-</div></div>
+                    </div>
+                </div>
+
+            </div>
+
+            <div class="modal-footer">
+                <button class="modal-btn" id="modal-continue-btn" onclick="advanceStep()">Continue to Next Agent Step →</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const grtQueue = [
+            { name: "Meenakshi Sundaram", city: "Chennai", channel: "WhatsApp", item: "Mudra Traditional Antique Gold Necklace", regPrice: "₹1,85,000", discountDesc: "Flat 20% Off on Making Charges + ₹1,000 Off", codeUsed: "JUL1000", contextTrigger: "Traced Interaction: User clicked on the active 'Mudra Gold Necklace Scheme' link sent via SMS." },
+            { name: "Rajesh Iyer", city: "Bengaluru", channel: "Email", item: "Oriana Lightweight Gold Bracelet", regPrice: "₹48,500", discountDesc: "Flat 20% Off on Making Charges + 3.5% Off", codeUsed: "JUL3P5", contextTrigger: "Traced Interaction: User clicked on the active 'Oriana Lightweight Gold Bracelet Scheme' link sent via SMS." }
+        ];
+
+        let queueIndex = 0;
+        let currentStep = 0;
+
+        function resetTimelineUi() {
+            document.querySelectorAll('.timeline-step').forEach(step => {
+                step.classList.remove('active');
+                step.querySelectorAll('.io-text').forEach(text => text.innerText = "-");
+            });
+            document.querySelectorAll('.timeline-arrow').forEach(arrow => {
+                arrow.classList.remove('active');
+            });
+            const btn = document.getElementById("modal-continue-btn");
+            btn.classList.remove("dispatch-style");
+            btn.innerText = "Continue to Next Agent Step →";
+        }
+
+        function toggleAgentUi(id) {
+            document.querySelectorAll('.agent-card').forEach(c => c.classList.remove('active'));
+            if(id) document.getElementById(id).classList.add('active');
+        }
+
+        function startGRTChainPipeline() {
+            document.getElementById("trigger-btn").disabled = true;
+            document.getElementById("continue-campaign-btn").style.display = "none";
+            currentStep = 1;
+            runActiveStep();
+        }
+
+        function triggerNextQueueItem() {
+            document.getElementById("continue-campaign-btn").style.display = "none";
+            currentStep = 1;
+            runActiveStep();
+        }
+
+        function runActiveStep() {
+            let client = grtQueue[queueIndex];
+            const btn = document.getElementById("modal-continue-btn");
+
+            if (currentStep === 1) {
+                resetTimelineUi();
+                document.getElementById("modal-chain-title").innerText = `🔗 Operational Trace: Processing ${client.name}`;
+                document.getElementById("chain-modal").style.display = "flex";
+                
+                document.getElementById("step-1").classList.add("active");
+                toggleAgentUi("agent-orchestrator");
+                document.getElementById("t1-in").innerText = `Trigger Metric Confirmed: ${client.contextTrigger}`;
+                document.getElementById("t1-out").innerText = `Logging high-intent interaction signature. Transitioning session tokens to Customer Insights module.`;
+            } 
+            else if (currentStep === 2) {
+                document.getElementById("arrow-1-2").classList.add("active");
+                document.getElementById("step-2").classList.add("active");
+                toggleAgentUi("agent-insights");
+                document.getElementById("t2-in").innerText = `Inbound data verification: Traced to IP node near ${client.city}. Target Asset: ${client.item}. Upstream interaction: SMS Redirect. Best next-action channel: ${client.channel}.`;
+                document.getElementById("t2-out").innerText = `Strategy Resolution: Provide follow-up incentive package configuration: "${client.discountDesc}" to secure checkout.`;
+            } 
+            else if (currentStep === 3) {
+                document.getElementById("arrow-2-3").classList.add("active");
+                document.getElementById("step-3").classList.add("active");
+                toggleAgentUi("agent-copywriter");
+                document.getElementById("t3-in").innerText = `Draft criteria: Reference targeted SMS interest loop. Item asset: ${client.item}. Value variables: Base ${client.regPrice} with incentive code ${client.codeUsed}. Style direction: Trustworthy, luxury brand language.`;
+                document.getElementById("t3-out").innerText = `Drafted personalized conversational string tailored for ${client.name} ji.`;
+                
+                // Show message preview inside customized UI skins
+                const viewport = document.getElementById("preview-viewport");
+                if(client.channel === "WhatsApp") {
+                    viewport.innerHTML = `
+                        <div class="whatsapp-skin">
+                            <div class="wa-header">
+                                <div class="wa-avatar">GRT</div>
+                                <div>GRT Jewellers Verified</div>
+                            </div>
+                            <div class="wa-body">
+                                <div class="wa-bubble">
+                                    Namaste ${client.name} ji 🙏,<br><br>
+                                    Thank you for your interest in our signature <strong>${client.item}</strong> from the GRT Jewellers collection.<br><br>
+                                    We noticed you explored our collection details via SMS. To help you acquire this pure heritage piece, we have unlocked your exclusive offer online: enjoy <strong>${client.discountDesc}</strong> using code <strong>${client.codeUsed}</strong> at checkout.
+                                    <a href="#" class="wa-action-link" onclick="return false;">Tap to secure via GRT Checkout</a>
+                                    <div class="wa-time">8:32 PM</div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    viewport.innerHTML = `
+                        <div class="email-skin">
+                            <div class="email-header-bar">
+                                <div class="email-field"><strong>From:</strong> updates@grtjewels-verified.in</div>
+                                <div class="email-field"><strong>To:</strong> ${client.name.toLowerCase().replace(" ", "")}@domain.in</div>
+                            </div>
+                            <div class="email-subject-line">Complete Your Heritage Collection Selection, ${client.name} ji ✨</div>
+                            <div class="email-body-content">
+                                Dear ${client.name} ji,<br><br>
+                                Thank you for exploring our exclusive collections online. We noticed you recently viewed our premium <strong>${client.item}</strong> via our SMS updates.<br><br>
+                                To ensure you receive the finest value for your selection, we are happy to activate a private scheme reward for you: <strong>${client.discountDesc}</strong>.<br><br>
+                                Simply apply code <strong>${client.codeUsed}</strong> on our checkout portal.<br><br>
+                                <a href="#" class="email-btn" onclick="return false;">Complete Online Purchase</a>
+                            </div>
+                        </div>
+                    `;
+                }
+            } 
+            else if (currentStep === 4) {
+                document.getElementById("arrow-3-4").classList.add("active");
+                document.getElementById("step-4").classList.add("active");
+                toggleAgentUi("agent-guardrail");
+                document.getElementById("t4-in").innerText = `Evaluation metrics: Scanning structured copy fields intended for outbound ${client.channel} gateways.`;
+                document.getElementById("t4-out").innerText = `System parameter verification: Active scheme codes validated [PASSED]. Integrity filters: [PASSED]. Ready for handoff.`;
+                
+                btn.classList.add("dispatch-style");
+                btn.innerText = "Approve Chain & Send Message →";
+            }
+        }
+
+        function advanceStep() {
+            if (currentStep < 4) {
+                currentStep++;
+                runActiveStep();
+            } else {
+                document.getElementById("chain-modal").style.display = "none";
+                toggleAgentUi(null);
+                executeDispatchPipeline();
+            }
+        }
+
+        function executeDispatchPipeline() {
+            queueIndex++;
+            if (queueIndex < grtQueue.length) {
+                document.getElementById("continue-campaign-btn").style.display = "block";
+            } else {
+                document.getElementById("trigger-btn").disabled = false;
+                queueIndex = 0; // Reset queue indices
+            }
+        }
+    </script>
+</body>
+</html>
